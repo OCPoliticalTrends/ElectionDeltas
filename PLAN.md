@@ -2,7 +2,7 @@
 
 Findings and plan for the Orange County skew model, begun in a claude.ai chat and continued in Claude Code on November 9, 2026.
 
-**Status (December 2, 2026):** the model is fitted to the November general elections of 2016–2026 with `Rscript run.R` (about 9 minutes with `--secondary`); see "2016–2026 combined". 2012 and 2014 wait for hand-entered party labels.
+**Status (December 2, 2026):** the model is fitted to the November general elections of 2016–2026 with `Rscript run.R` (about 9 minutes with `--secondary`); see "2016–2026 combined". 2012 and 2014 wait for hand-entered party labels. A plain-language guide to the method is in `METHOD.md`.
 
 ## Goal
 
@@ -281,6 +281,14 @@ Run of `Rscript run.R --secondary` on 2016–2026 (`output/2016_2018_2020_2022_2
 
   The Fourth District again follows partisanship weakly (slope 0.27, as Chaffee vs. Shaw did in 2018), so its skew of −10.1 points summarizes a race the D/R reading fits poorly. Foley ran ahead of partisanship against Dixon in both rounds; June 2026 Foley vs. Dixon is the second designated supervisor race without a flag, after Khan vs. Wagner (March 2024). The June skews moved with the new anchor: Traut vs. Shaw −0.10 → −0.16, Foley vs. Dixon +0.07 → +0.19.
 - **2026 propositions follow partisanship closely.** 11 of the 14 propositions are unflagged, against 7 of the 62 propositions of 2016–2025; the most partisan by slope are Propositions 3 (1.09), 1 (1.00), and 40 (0.99). The three flagged are Propositions 45 (slope 0.59), 44 (0.21; Yes 16%), and 38 (0.15).
+
+## One election at a time or all together
+
+The race skews do not depend on whether the elections are fitted together. Each general election 2016–2026 was fitted alone (`Rscript run.R <date>`) and all six together (`Rscript run.R` with the six dates), December 2, 2026. Across all 126 partisan races, the two skews correlate at 0.9999 and differ by at most 0.006 logit (0.2 percentage points; 2016 Congressional District 49), against standard errors of 0.013–0.049; within every election the ranking of races is unchanged (Spearman correlation 0.996 or more). The leave-one-contest-out slopes and R² are identical, no fit flag changes, and the designated nonpartisan races (6) and propositions (67) move by at most 0.001 logit.
+
+The reason is the model's structure: each election has its own intercept, its own precinct effects, and its own skew variance, so the elections share only the variance of the precinct effects and the residual variance. The race skews can therefore be presented as fitted one election at a time.
+
+The candidate model is different. A candidate effect is the same in every race of that person, and it is separated from the opponents' effects only through links across elections, so candidate effects exist only in a fit of several elections together. A fit of one election splits each race skew evenly between its two candidates (see "2024 demonstration results").
 
 ## Adding the 2026 election
 

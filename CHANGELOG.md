@@ -2,6 +2,10 @@
 
 Each entry says whether a change can move a number in an existing result.
 
+## 2026-12-02 (documentation)
+
+**No numbers move.** `METHOD.md` is a plain-language guide to the method, its two versions (race skews and candidate effects), when to fit one election or several, and how to read the results. PLAN.md gains "One election at a time or all together": fitting each general election 2016–2026 alone or all six together changes no race skew by more than 0.006 logit.
+
 ## 2026-12-02
 
 **Numbers move** in the June 2026 primary: its anchor general changes from November 2024 to November 2026, so its 13 secondary race skews move by up to 0.13 logit, and its two designated supervisor races move (Traut vs. Shaw −0.10 → −0.16, Foley vs. Dixon +0.07 → +0.19). No other existing result moves: the files in `output/2016_2018_2020_2022_2024/` are not rewritten, and in the new 2016–2026 run the 2016–2024 race skews differ from them by at most 0.002 and the other secondary elections by at most 0.005.
