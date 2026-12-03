@@ -14,8 +14,7 @@
 #   anchor  secondary only: the general election whose precinct leans the
 #           second stage uses, chosen by the share of ballots cast in precinct
 #           numbers that also exist in that general (see PLAN.md); the same
-#           year's general except June 2026, anchored to November 2024 until
-#           November 2026 is available
+#           year's general except where PLAN.md's match table shows otherwise
 #   ready   FALSE keeps a main election out of a run with no arguments; 2012
 #           and 2014 wait for hand-entered party labels in candidates.csv
 ELECTIONS <- list(
@@ -73,7 +72,10 @@ ELECTIONS <- list(
                       rename = c(choice = "Choice Name1")),
   "2026-06-02" = list(type = "primary", file = "2026-06-02_primary.txt",
                       layout = "tab_2022", role = "secondary",
-                      anchor = "2024-11-05",
+                      anchor = "2026-11-03",
+                      rename = c(choice = "Choice Name1")),
+  "2026-11-03" = list(type = "general", file = "2026-11-03_general.txt",
+                      layout = "tab_2022", role = "main", ready = TRUE,
                       rename = c(choice = "Choice Name1"))
 )
 

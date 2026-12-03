@@ -2,7 +2,7 @@
 
 Findings and plan for the Orange County skew model, begun in a claude.ai chat and continued in Claude Code on November 9, 2026.
 
-**Status (November 9, 2026):** the model is fitted to the November general elections of 2016–2024 with `Rscript run.R` (about 9 minutes). 2012 and 2014 wait for hand-entered party labels. The next milestone is the November 3, 2026 election; see "Adding the 2026 election".
+**Status (December 2, 2026):** the model is fitted to the November general elections of 2016–2026 with `Rscript run.R` (about 9 minutes with `--secondary`); see "2016–2026 combined". 2012 and 2014 wait for hand-entered party labels.
 
 ## Goal
 
@@ -12,7 +12,7 @@ Fit a mixed-effects model of how far each candidate skews D or R relative to the
 
 The data are the plain-text extracts (`media.zip`) from OC Vote's archived statements of votes: https://ocvote.gov/data/election-results-archives/archived-statement-of-votes
 
-The files are kept in `data/`, named `<election date>_<type>.<csv|txt>` after their actual format (for example `data/2024-11-05_general.txt`), and registered in `R/elections.R`. The seven November general elections of 2012–2024 parse cleanly, and the parsed row counts match the line counts. Eleven secondary elections were downloaded on November 10, 2026 (see "Secondary elections").
+The files are kept in `data/`, named `<election date>_<type>.<csv|txt>` after their actual format (for example `data/2024-11-05_general.txt`), and registered in `R/elections.R`. The eight November general elections of 2012–2026 parse cleanly, and the parsed row counts match the line counts. Eleven secondary elections were downloaded on November 10, 2026 (see "Secondary elections").
 
 ### File layouts
 
@@ -20,7 +20,7 @@ The files are kept in `data/`, named `<election date>_<type>.<csv|txt>` after th
 |---|---|---|---|
 | 2012–2018 | Comma-separated, UTF-8 encoding (accented names such as `SÁNCHEZ` are UTF-8; reading them as Latin-1 garbles them) | `Absentee_votes`, `Early_votes`, `Election_Votes` | Precinct IDs have 7 digits in 2012 and 2014 (`0002001`) and 5 digits from 2016 on (`02001`). Candidate rows have `Candidate_Type` `C`; write-ins have `W`. |
 | 2020 | Comma-separated, skip the first line (`#FormatVersion 1`), Latin-1 encoding; write-ins have choice ID 0 | `Total Votes`, plus columns for Early Vote Center, Election Day Vote Center, and Vote by Mail; overvotes and undervotes | First header is `#Precinct`. The `Precinct Reporting` value has trailing spaces. |
-| 2022–2024 | **Tab-separated** (`.txt`, as the county publishes them) | `Total Votes`, plus columns for Vote Center and Vote by Mail; overvotes and undervotes | First header is `.Precinct`. In 2024 the candidate column is named `Choice Name1`, not `Choice Name`. Plain ASCII: accented letters are printed as a hyphen (`LINDA T. S-NCHEZ`). Write-ins have choice ID 0. |
+| 2022–2026 | **Tab-separated** (`.txt`, as the county publishes them) | `Total Votes`, plus columns for Vote Center and Vote by Mail; overvotes and undervotes | First header is `.Precinct`. In 2024 and 2026 the candidate column is named `Choice Name1`, not `Choice Name`. Plain ASCII: accented letters are printed as a hyphen (`LINDA T. S-NCHEZ`). Write-ins have choice ID 0. |
 
 `data.table::fread` leaves the doubled quotes of quoted CSV fields undecoded (`BERNARD ""BERNIE"" SANDERS`); the loader restores them, and `candidates.csv` is read with base R for the same reason.
 
@@ -39,12 +39,13 @@ In 2020–2024, every "No" choice has a negative choice ID (for example -13023 f
 | 2020 | 118,962 | 1,795 | 181 |
 | 2022 | 200,640 | 2,043 | 214 |
 | 2024 | 119,664 | 2,168 | 212 |
+| 2026 | 233,994 | 2,266 | 216 |
 
 Precinct boundaries and numbers change between elections, so the same precinct number in two years is not the same place.
 
-### Pseudo-precinct 99999 (2022 and 2024)
+### Pseudo-precinct 99999 (2022–2026)
 
-Precinct `99999` is not a real precinct. It appears in about 156 contests, and its registered-voter and ballot counts change from contest to contest: 81 different pairs in 2022 and 90 in 2024. It looks like a pool of small precincts assembled separately for each contest. In 2024 several of its rows show more ballots than registered voters (for example 33 ballots against 32 registered in Newport Beach's council districts), probably an artifact of the pooling.
+Precinct `99999` is not a real precinct. It appears in about 156 contests, and its registered-voter and ballot counts change from contest to contest: 81 different pairs in 2022, 90 in 2024, and 71 in 2026. It looks like a pool of small precincts assembled separately for each contest. In 2024 several of its rows show more ballots than registered voters (for example 33 ballots against 32 registered in Newport Beach's council districts), probably an artifact of the pooling.
 
 Consequences:
 - Drop it from the model. A precinct random effect is meaningless for a pool that differs by contest, and it holds only a few hundred ballots per contest.
@@ -65,6 +66,7 @@ Count of contests by the party labels in the files (candidate rows only):
 | 2020 | 17 | 16 | 1 |
 | 2022 | 30 | 27 | 2 |
 | 2024 | 19 | 19 | 0 |
+| 2026 | 30 | 26 | 3 |
 
 Party labels are almost entirely missing for 2012 and 2014. They must be entered by hand for the congressional, legislative, and statewide races (roughly 20 contests per year), from the PDF statements of votes or from the California Secretary of State. Labels for the other years should be spot-checked too.
 
@@ -136,7 +138,7 @@ Prepare the data in either language; fit in R.
 
 All in R (`data.table`, `glmmTMB`). The project is a git repository published at https://github.com/OCPoliticalTrends/ElectionDeltas (public); `data/` is not tracked. Run from the project folder:
 
-- `Rscript run.R` fits every election marked `ready` in `R/elections.R`; `Rscript run.R 2022-11-08 2024-11-05` fits the elections named. `--cores N` sets the worker processes for the leave-one-contest-out refits (default: all cores but one). `--secondary` adds the second stage (see "Secondary elections"). A full 2016–2024 run takes about 9 minutes. R reads `run.R` while running it, so editing `run.R` during a run makes the run execute the edited text from where it had reached; edit it only between runs.
+- `Rscript run.R` fits every election marked `ready` in `R/elections.R`; `Rscript run.R 2022-11-08 2024-11-05` fits the elections named. `--cores N` sets the worker processes for the leave-one-contest-out refits (default: all cores but one). `--secondary` adds the second stage (see "Secondary elections"). A full 2016–2026 run with `--secondary` takes about 9 minutes (December 2, 2026). R reads `run.R` while running it, so editing `run.R` during a run makes the run execute the edited text from where it had reached; edit it only between runs.
 - `Rscript tests/run_tests.R` runs the tests of the documented rules (base R, made-up inputs, no election data; about 10 seconds). Each test was checked by breaking the code it covers and confirming the test fails.
 
 | File | Role |
@@ -163,10 +165,12 @@ Adding an election: put its file in `data/` as `<date>_<type>.<csv|txt>`, add a 
 Default person IDs come from the ballot name (uppercased, accents transliterated, punctuation removed). Links that the default misses, confirmed by Michael on November 9, 2026, are recorded in the `note` column of `candidates.csv`:
 
 - Steven S. Choi (2016–2018) and Steven "Steve" Choi (2020–2024): `STEVEN_CHOI`.
-- Linda T. Sánchez, printed `S-NCHEZ` in 2022–2024: `LINDA_T_SANCHEZ`. Her sister Loretta Sanchez is a different person (her 2016 and 2020 races are not in the model).
+- Linda T. Sánchez, printed `S-NCHEZ` in 2022–2024 and `LINDA S-NCHEZ` in 2026 (Congressional District 41; 2026 link confirmed December 2, 2026): `LINDA_T_SANCHEZ`. Her sister Loretta Sanchez is a different person (her 2016 and 2020 races are not in the model).
 - Bob J. Archuleta (2018) and Bob Archuleta (2022): `BOB_ARCHULETA`.
 - Diedre Nguyen (2020) and Diedre Thu-Ha Nguyen (2022): `DIEDRE_THU_HA_NGUYEN`.
 - Catherine Blakespear (2022) and Catherine S. Blakespear (June 2026 primary): `CATHERINE_BLAKESPEAR` (confirmed November 10, 2026).
+- Denis Bilodeau (2016, 2020, 2026) and Denis R. Bilodeau (June 2022 primary): `DENIS_BILODEAU` (confirmed December 2, 2026).
+- Donald P. (Don) Wagner, 2026 candidate for Secretary of State, is Supervisor Donald P. Wagner: `DONALD_P_WAGNER` (confirmed December 2, 2026). His supervisor races are in `nonpartisan.csv`, not in the candidate model.
 - Presidential tickets are linked by presidential nominee: `DONALD_J_TRUMP` (2016, 2020, 2024), `HILLARY_CLINTON`, `JOSEPH_R_BIDEN`, `KAMALA_D_HARRIS` (2024 only).
 
 Kept separate: Alan and Josh Lowenthal; Linda and Kate Sanchez; Janet and Diedre Nguyen; Phillip, Lanhee, and Jay Chen.
@@ -179,7 +183,7 @@ Treating Congressional District 45 in 2024 (Tran vs. Steel) as a designated race
 
 Designated races carry two flags, `fit_flag` and `vote_split`; see "Fit flags".
 
-Current list: every contested county supervisor race of 2016–2026 (22 races, in general, primary, and vacancy elections; Michael considers supervisor races crypto-partisan). 19 are designated: in each, the top two finishers, D and R by party alignment, as proposed on November 10, 2026 and confirmed by Michael. Three are not designated: the June 2026 Second District race (Vicente Sarmiento won with 66% against Kimberly Davis, probably a Democrat, Nelida Mendoza, and James Wallace; no Republican is identified, and Michael decided on November 10, 2026 to leave it out), and both 2022 Fourth District races, Doug Chaffee vs. Sunny Park, two Democrats (first designated D vs. R in error; their negative slopes on precinct lean, −0.29 in June and −0.37 in November, were the symptom).
+Current list: every contested county supervisor race of 2016–2026 (24 races, in general, primary, and vacancy elections; Michael considers supervisor races crypto-partisan). 21 are designated: in each, the top two finishers, D and R by party alignment, as proposed on November 10, 2026 and confirmed by Michael; the two November 2026 runoffs (Traut vs. Shaw, Foley vs. Dixon) carry the designations of their June 2026 primaries. Three are not designated: the June 2026 Second District race (Vicente Sarmiento won with 66% against Kimberly Davis, probably a Democrat, Nelida Mendoza, and James Wallace; no Republican is identified, and Michael decided on November 10, 2026 to leave it out), and both 2022 Fourth District races, Doug Chaffee vs. Sunny Park, two Democrats (first designated D vs. R in error; their negative slopes on precinct lean, −0.29 in June and −0.37 in November, were the symptom).
 
 **Supervisor results** (`Rscript run.R --secondary` on 2016–2024, November 10, 2026; `nonpartisan_skews.csv`). Read three caveats with them:
 - *Vote-splitting.* In a race with more than two candidates, the other candidates take votes from one side, and the two-candidate share moves with them. Foley vs. Bates in the June 2022 primary shows +0.85 because Diane Harkey and Kevin Muldoon split the Republican vote (Bates had 22%); Contreras vs. Do in the March 2020 primary shows −0.92 with Miguel Pulido and Kim Bernice Nguyen in the race. The columns `candidates` and `designated_vote_share` show where this applies, and `vote_split` = `vote-split` marks races where the two designated candidates hold less than 90% of the vote (`VOTE_SPLIT_MIN` in `R/config.R`); their skews should not be compared with head-to-head races. 10 of the 19 designated supervisor races are flagged. Head-to-head races (all November races, Aitken vs. Wagner in 2020, Khan vs. Wagner in 2024) and Foley vs. Dixon in June 2026 (94%) are not. The full fix is methodology improvement 7.
@@ -254,9 +258,33 @@ Run of `Rscript run.R` on 2016–2024 (`output/2016_2018_2020_2022_2024/`, 665 s
 
   Points are percentage points of the two-candidate share toward the designated D. Nonpartisan races follow partisanship less closely than partisan races (slopes near 0.7, against about 1 for partisan races), as expected without party labels on the ballot, so the flag thresholds catch them all; their skews remain averages over the race's precincts. Thresholds specific to nonpartisan races, or the per-race slope of methodology improvement 2, would separate these from genuinely poor fits.
 
+## 2016–2026 combined
+
+Run of `Rscript run.R --secondary` on 2016–2026 (`output/2016_2018_2020_2022_2024_2026/`, 551 seconds, December 2, 2026); all numbers in this section are from that run unless marked otherwise. `output/2026/` holds 2026 fitted alone (`Rscript run.R 2026-11-03`, same day).
+
+**The 2026 file.** The extract (OC Vote, certified results, downloaded December 2, 2026) has the 2024 layout, including `Choice Name1`, and every vote-total check passes. 26 contests have exactly one Democrat and one Republican, for 126 partisan races in 2016–2026. Dropped as not D vs. R: Insurance Commissioner and Assembly District 68 (two Democrats each), Congressional District 40 (Calvert vs. Young Kim, two Republicans), and Assembly District 59 (Phillip Chen against a candidate with no party label). The congressional districts are those drawn after Proposition 50 (November 2025). One city council candidate's name begins with a quotation mark (`"GEORGE" GIURGUIS AZER`, Lake Forest); `fread` warns about it, and every row loads with the name intact.
+
+- **Variance components** (logit SD): precinct lean 0.55; skew SD per election 0.19 (2016), 0.11 (2018), 0.14 (2020), 0.06 (2022), 0.13 (2024), 0.06 (2026). 2022 and 2026 have the smallest spread. AIC: contest model with a skew variance per election 483,327; with one pooled variance 483,357; candidate model 483,545.
+- **The precinct lean carries across contests in 2026.** Leave-one-contest-out R² has median 0.991 and minimum 0.926 (Assembly District 70, Swift vs. Ta); slopes run 0.94–1.04. No 2026 race is flagged; across 2016–2026, 2016 Assembly District 69 remains the only flagged partisan race (1 of 126).
+- **2026 race skews** run from +0.108 (Congressional District 49, Levin vs. Kurdian, +2.7 points) to −0.160 (Assembly District 70, Swift vs. Ta, −4.0 points). The six statewide executive races have skews of −0.025 to −0.045, so Orange County voted them almost uniformly by party. Repeat matchups: Correa vs. Pan 0.204 (2024) → 0.073; Pacheco vs. Ortiz 0.083 (2022), 0.134 (2024) → 0.025. Tri Ta's races moved steadily toward him: −0.031 (2022), −0.118 (2024), −0.160 (2026).
+- **The 2016–2024 races are unchanged by adding 2026.** Against the 2016–2024 run of November 9, 2026, no race skew moves by more than 0.002 and no fit flag changes.
+- **Candidate components grow.** The largest has 14 candidates (others 11, 9, 9, 7, 7, 7, 7); 15 components still have only 2. Among candidates in three or more contests, the largest effects are Tri Ta (+0.22), Correa (+0.15), Choi (+0.14), Laurie Davies (+0.14), and Janet Nguyen (+0.14); the lowest are Tom Umberg (−0.14) and Donald Trump (−0.11). These compare candidates within party and component only.
+- **Second stage for June 2026.** Anchored to November 2026 (99.9% of ballots in matching precinct numbers), the June primary has shift −0.18 and slope 0.91 against November's leans. Its 13 race skews move by up to 0.13 from the run anchored to November 2024; the other secondary elections move by at most 0.005.
+- **Supervisor races of 2026** (`nonpartisan_skews.csv`):
+
+  | Race | Skew (logit) | Points | Slope | R² | Flags |
+  |---|---|---|---|---|---|
+  | June, District 4: Traut (D) vs. Shaw (R), 4 candidates | −0.16 | −3.9 | 0.47 | −0.05 | poor partisan fit, vote-split |
+  | June, District 5: Foley (D) vs. Dixon (R), 3 candidates | +0.19 | +4.8 | 0.81 | 0.78 | none |
+  | November, District 4: Traut (D) vs. Shaw (R) | −0.41 | −10.1 | 0.27 | −2.09 | poor partisan fit |
+  | November, District 5: Foley (D) vs. Dixon (R) | +0.09 | +2.1 | 0.68 | 0.60 | poor partisan fit |
+
+  The Fourth District again follows partisanship weakly (slope 0.27, as Chaffee vs. Shaw did in 2018), so its skew of −10.1 points summarizes a race the D/R reading fits poorly. Foley ran ahead of partisanship against Dixon in both rounds; June 2026 Foley vs. Dixon is the second designated supervisor race without a flag, after Khan vs. Wagner (March 2024). The June skews moved with the new anchor: Traut vs. Shaw −0.10 → −0.16, Foley vs. Dixon +0.07 → +0.19.
+- **2026 propositions follow partisanship closely.** 11 of the 14 propositions are unflagged, against 7 of the 62 propositions of 2016–2025; the most partisan by slope are Propositions 3 (1.09), 1 (1.00), and 40 (0.99). The three flagged are Propositions 45 (slope 0.59), 44 (0.21; Yes 16%), and 38 (0.15).
+
 ## Adding the 2026 election
 
-The November 3, 2026 results are due to be certified by December 3, 2026.
+Done December 2, 2026, with the steps below, which remain the procedure for a new general election. Results are in "2016–2026 combined".
 
 1. Download the plain-text extract from the OC Vote archive (https://ocvote.gov/data/election-results-archives/archived-statement-of-votes) and unzip it into `data/` as `2026-11-03_general.txt` (or `.csv`, after its actual format). Each election's extract is the "Plain-text extract for data analysis (media.zip)" link on that page; the URL pattern varies by year.
 2. Inspect the header and separator. 2022 and 2024 are tab-separated with headers `.Precinct`, `Choice Name` (2024: `Choice Name1`), `Total Votes`, `Vote Center Votes`, and `Vote by Mail Votes`. If 2026 matches, add `"2026-11-03" = list(type = "general", file = "2026-11-03_general.txt", layout = "tab_2022", ready = TRUE)` to `ELECTIONS` in `R/elections.R`, with a `rename` for any renamed column; otherwise add a layout. `read_election()` stops with the names of any missing columns, and the layout's check stops if the total votes differ from the sum of the vote-method columns.
@@ -286,7 +314,7 @@ Proposed and implemented on November 10, 2026 (`R/secondary.R`, `Rscript run.R -
 | March 5, 2024 primary | `2024-03-05_primary.txt` | 2,101 | 8 | 7 | Nov 2024 (1.00; 0.98) |
 | Feb 25, 2025 State Senate 36 special primary | `2025-02-25_special-primary.txt` | 662 | 0 | 1 | Nov 2024 (1.00; 1.00) |
 | Nov 4, 2025 statewide special | `2025-11-04_special.txt` | 2,174 | 0 (Proposition 50 only) | 0 | Nov 2024 (1.00; 1.00) |
-| June 2, 2026 primary | `2026-06-02_primary.txt` | 2,259 | 13 | 16 | Nov 2024 (0.85; 0.89), until Nov 2026 is available |
+| June 2, 2026 primary | `2026-06-02_primary.txt` | 2,259 | 13 | 16 | Nov 2026 (0.999; 0.999); Nov 2024 (0.85; 0.89) |
 
 In all, 39 one-D-one-R contests (2016–2026 primaries) can enter the second stage as proposed, and 66 multi-candidate contests would need a multinomial extension. Among the one-D-one-R contests is 2016 Assembly District 69 (Daly vs. Velarde-Garcia), the race flagged in the 2016 general. Also downloaded (November 10, 2026), for their supervisor races: the March 12, 2019 Third District and March 9, 2021 Second District vacancy elections (`2019-03-12_special.csv`, `2021-03-09_special.csv`). The 2021 election matches November 2020 on all ballots; the 2019 election matches November 2018 on only 33% of ballots (its precincts were consolidated differently), so its supervisor race (Wagner vs. Loretta Sanchez) needs a precinct crosswalk before its estimate means much. Not downloaded: the January 27, 2015 First District vacancy election, the 2021 recall, and the June 10, 2025 special election.
 

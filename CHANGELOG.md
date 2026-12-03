@@ -2,6 +2,15 @@
 
 Each entry says whether a change can move a number in an existing result.
 
+## 2026-12-02
+
+**Numbers move** in the June 2026 primary: its anchor general changes from November 2024 to November 2026, so its 13 secondary race skews move by up to 0.13 logit, and its two designated supervisor races move (Traut vs. Shaw −0.10 → −0.16, Foley vs. Dixon +0.07 → +0.19). No other existing result moves: the files in `output/2016_2018_2020_2022_2024/` are not rewritten, and in the new 2016–2026 run the 2016–2024 race skews differ from them by at most 0.002 and the other secondary elections by at most 0.005.
+
+- The November 3, 2026 general election is added (`data/2026-11-03_general.txt`, layout `tab_2022` with `Choice Name1`): 26 D-vs-R races. New outputs `output/2026/` (2026 alone) and `output/2016_2018_2020_2022_2024_2026/` (2016–2026 with `--secondary`); PLAN.md gains a "2016–2026 combined" section.
+- The June 2, 2026 primary is anchored to November 2026 (99.9% of its ballots in matching precinct numbers, against 85% for November 2024).
+- Candidate links confirmed: Linda Sánchez's 2026 rows to `LINDA_T_SANCHEZ`, Denis R. Bilodeau (June 2022) to `DENIS_BILODEAU`, and Don Wagner (2026, Secretary of State) as `DONALD_P_WAGNER`.
+- The November 2026 supervisor runoffs, Traut vs. Shaw and Foley vs. Dixon, are designated in `nonpartisan.csv` as in their June primaries.
+
 ## 2026-11-12 (documentation)
 
 **No numbers move.** A project `CLAUDE.md` points to `PLAN.md` as the source of background and lists how to run, test, and log changes.

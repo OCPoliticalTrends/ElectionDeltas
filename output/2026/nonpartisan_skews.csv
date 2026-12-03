@@ -1,0 +1,3 @@
+election,contest_id,contest,dem_candidate,rep_candidate,candidates,designated_vote_share,precincts,precincts_without_lean,two_party_votes,dem_share,race_skew,race_skew_se,race_skew_pts,slope,slope_se,R2_shift,R2_slope,lean_source,fit_flag,vote_split
+2026-11-03,4004,County Supervisor 4th District,CONNOR TRAUT,TIM SHAW,2,1,368,0,168305,0.5239,-0.405,0.021,-10.1,0.269,0.02,-2.109,0.332,main fit,poor partisan fit,""
+2026-11-03,4005,County Supervisor 5th District,KATRINA FOLEY,DIANE DIXON,2,1,371,0,242937,0.5264,0.085,0.015,2.1,0.677,0.017,0.597,0.834,main fit,poor partisan fit,""
