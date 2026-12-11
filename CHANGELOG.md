@@ -2,6 +2,16 @@
 
 Each entry says whether a change can move a number in an existing result.
 
+## 2026-12-11
+
+**No numbers move** in a run without the new option: rerunning 2016–2026 with `--secondary` reproduces every value in `output/2016_2018_2020_2022_2024_2026/`, whose `results.csv` gains only an `incumbent` column. The new option `--incumbency` gives new numbers, written to their own folder.
+
+- `run.R --incumbency` adds an average incumbency term to every fit (+1 Democratic incumbent, −1 Republican, 0 otherwise) and writes to `output/<years>_incumbency/`; `model_summary.csv` reports the term and its standard error.
+- `candidates.csv` gains hand-edited columns `incumbent` and `incumbent_source`, filled for the D and R candidates of the 2016–2026 general elections (95 incumbents). The definition and the judgment calls, confirmed by Michael on December 11, 2026, are in PLAN.md under "Incumbency (optional)", with first results: the term is 0.062 logit (standard error 0.008) in the main fit and near zero in the candidate model.
+- Tests of the incumbency coding, the formula term, and lookup columns added to an older file.
+- METHOD.md's incumbency caveat describes the option.
+- With `--incumbency`, designated supervisor races are net of the same incumbency term: `nonpartisan.csv` gains `incumbent` and `incumbent_source` (11 incumbent rows), and `nonpartisan_skews.csv` an `incumbent` column. Without the option their skews are unchanged (checked on the 2016–2026 run with `--secondary`).
+
 ## 2026-12-02 (documentation)
 
 **No numbers move.** `METHOD.md` is a plain-language guide to the method, its two versions (race skews and candidate effects), when to fit one election or several, and how to read the results. PLAN.md gains "One election at a time or all together": fitting each general election 2016–2026 alone or all six together changes no race skew by more than 0.006 logit.

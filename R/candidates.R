@@ -7,6 +7,11 @@
 #               blank or wrong)
 #   person_id   stable ID linking one person across contests and elections
 #   note        free text, for example the reason for a hand-made link
+#   incumbent   Y if the candidate held the same office on Election Day
+#               (for a legislator, a seat in the same chamber, whatever the
+#               district number); blank otherwise. Used by the optional
+#               incumbency term (run.R --incumbency; see PLAN.md).
+#   incumbent_source  where the incumbency entry was checked
 
 # Offices elected on a partisan ballot, matched at the start of the contest
 # title so that city and district offices with the same name (for example
@@ -22,7 +27,7 @@ PARTISAN_OFFICE <- paste0("^(", paste(
   "MEMBER,? STATE BOARD OF EQUALIZATION", sep = "|"), ")")
 
 # Columns of candidates.csv that are edited by hand and survive every run.
-CANDIDATE_HAND_COLS <- c("party", "person_id", "note")
+CANDIDATE_HAND_COLS <- c("party", "person_id", "note", "incumbent", "incumbent_source")
 
 # Default person ID: the ballot name, uppercased, accents transliterated, with
 # punctuation removed. Hand edits in the lookup replace it where one person's
@@ -52,7 +57,7 @@ update_candidates <- function(long, path = CANDIDATES_FILE) {
                        party_file = party)])
   new[, party := party_file]
   new[, person_id := default_person_id(choice)]
-  new[, note := ""]
+  new[, `:=`(note = "", incumbent = "", incumbent_source = "")]
   if (file.exists(path)) {
     old <- read_lookup(path)
     links <- unique(old[, .(default = default_person_id(choice), person_id)])[

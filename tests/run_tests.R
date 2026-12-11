@@ -138,6 +138,28 @@ check("only contests with exactly one D and one R are kept", identical(unique(w$
 check("third-party and write-in votes drop out of n", identical(w$n, 70L))
 check("pseudo-precinct 99999 and empty rows are dropped", identical(w$precinct, "1"))
 check("candidate IDs are attached to D and R", w$candD == "ID_a" && w$candR == "ID_b")
+check("no incumbent column: every race has incumbency 0", all(w$inc == 0L))
+
+# ---- Incumbency ------------------------------------------------------------------
+inc_long <- rbind(long[contest_id == "1"],
+                  mk("6", c("n", "o"), c("DEM", "REP"), c(20L, 20L)),
+                  mk("7", c("p", "q"), c("DEM", "REP"), c(20L, 20L)),
+                  mk("8", c("r", "s"), c("DEM", "REP"), c(20L, 20L)))
+inc_cand <- unique(inc_long[writein == FALSE, .(election, contest_id, choice_id, party,
+                                                person_id = paste0("ID_", choice_id))])
+inc_cand[, incumbent := ifelse(choice_id %in% c("a", "o", "r", "s"), "Y", "")]
+wi <- unique(build_dvr(inc_long, inc_cand)[, .(contest_id, inc)])
+check("incumbency: +1 for a Democratic incumbent, -1 for a Republican, 0 for an open seat or two incumbents",
+      wi[contest_id == "1", inc] == 1L && wi[contest_id == "6", inc] == -1L &&
+        wi[contest_id == "7", inc] == 0L && wi[contest_id == "8", inc] == 0L)
+check("incumbency: a third-party incumbent does not count",
+      { c2 <- copy(inc_cand)[, incumbent := ifelse(choice_id == "c", "Y", "")]
+        all(build_dvr(inc_long, c2)$inc == 0L) })
+pk <- file.path(tmp, "keep.csv")
+write_lookup(copy(lk), pk)
+mk2 <- merge_lookup(copy(lk)[, incumbent := "Y"], pk, keep = c("party", "incumbent"))
+check("merge: a hand column missing from the file starts blank",
+      all(mk2$incumbent == "") && identical(mk2$party, lk$party))
 
 partisan <- data.table(election = "2024-11-05", precinct = "1", contest_id = c("1", "2"),
                        contest = c("CITY OF BREA City Treasurer", "MEMBER OF THE STATE ASSEMBLY 72nd District"),
@@ -152,6 +174,16 @@ dv <- designated_vote_share(long, data.table(election = "2024-11-05", contest_id
                                               choice_id = c("a", "b", "c"), party = c("DEM", "REP", "")))
 check("designated vote share counts all candidates and excludes write-ins and precinct 99999",
       dv$candidates == 3L && dv$designated_vote_share == round(70 / 75, 3))
+di <- designated_incumbency(data.table(
+  election = "e", contest_id = c("1", "1", "1", "2", "2", "3", "3", "4", "4"),
+  choice_id = as.character(1:9),
+  party = c("DEM", "REP", "", "DEM", "REP", "DEM", "REP", "DEM", "REP"),
+  incumbent = c("", "", "Y", "", "Y", "Y", "Y", "Y", "")))
+check("designated races: +1 D incumbent, -1 R incumbent, 0 for none, both, or an undesignated incumbent",
+      identical(di[order(contest_id), inc], c(0L, -1L, 0L, 1L)))
+check("designated races: no incumbent column means 0",
+      all(designated_incumbency(data.table(election = "e", contest_id = "1", choice_id = c("1", "2"),
+                                           party = c("DEM", "REP")))$inc == 0L))
 check("vote-split flag fires below the threshold and not at or above it",
       identical(vote_split_flag(c(0.5, 0.899, 0.9, 1)) != "", c(TRUE, TRUE, FALSE, FALSE)))
 
@@ -196,7 +228,8 @@ check("existing rows keep their hand-edited links",
       identical(lk2[election == "2024-11-05", person_id],
                 c("LINDA_T_SANCHEZ", "STEVEN_CHOI", "JANE_DOE", "JANE_DOE_2")))
 nm <- candidate_names(rbind(lk2, data.table(election = "2026-06-02", contest_id = "9", contest = "",
-  choice_id = "8", choice = "ONLY IN PRIMARY", party_file = "", party = "", person_id = "ONLY", note = "")))
+  choice_id = "8", choice = "ONLY IN PRIMARY", party_file = "", party = "", person_id = "ONLY", note = "",
+  incumbent = "", incumbent_source = "")))
 check("display names come from general elections first",
       nm[person_id == "STEVEN_CHOI", name] == "STEVEN S. CHOI" && nm[person_id == "ONLY", name] == "ONLY IN PRIMARY")
 
@@ -232,6 +265,12 @@ check("several elections: one intercept per election and per-election skew varia
       grepl("0 + election", deparse1(model_formula("olre", "contest", 3, "by_election")), fixed = TRUE) &&
         grepl("diag(0 + election | contest_key)",
               deparse1(model_formula("olre", "contest", 3, "by_election")), fixed = TRUE))
+check("incumbency term is in the formula only when asked for",
+      grepl("+ inc +", deparse1(model_formula("olre", "contest", 3, "by_election", TRUE)), fixed = TRUE) &&
+        grepl("~ 1 + inc +", deparse1(model_formula("olre", "candidate", 1, incumbency = TRUE)), fixed = TRUE) &&
+        !grepl("inc", deparse1(model_formula("olre", "contest", 3, "by_election")), fixed = TRUE))
+check("incumbency run stops when no race has an incumbent",
+      errors(fit_all(data.table(election = "x", inc = 0L), incumbency = TRUE)))
 check("per-election skew variance is refused for the candidate model",
       errors(model_formula("olre", "candidate", 3, "by_election")))
 check("fit flag fires on each threshold and not inside them",

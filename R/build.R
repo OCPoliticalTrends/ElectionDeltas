@@ -22,8 +22,14 @@ two_party_table <- function(x, by, value = "votes") {
 # One row per precinct x contest for contests with exactly one Democrat and one
 # Republican and no other candidate without a party (write-ins excepted).
 # Third-party and write-in votes drop out of n = D + R. Adds the contest key
-# election:contest_id and a row number obs for the observation-level effect.
+# election:contest_id, a row number obs for the observation-level effect, and
+# the race's incumbency inc: +1 if the Democrat is the incumbent, -1 if the
+# Republican is, 0 if neither or both (incumbent = "Y" in the lookup).
 build_dvr <- function(long, cand) {
+  cand <- copy(cand)
+  if (!"incumbent" %in% names(cand)) cand[, incumbent := ""]
+  inc <- cand[party %in% c("DEM", "REP") & incumbent == "Y",
+              .(inc = sum(ifelse(party == "DEM", 1L, -1L))), by = .(election, contest_id)]
   cand <- cand[, c(KEY, "party", "person_id"), with = FALSE]
   x <- merge(long[writein == FALSE, !"party"], cand, by = KEY, all.x = TRUE)
 
@@ -39,6 +45,8 @@ build_dvr <- function(long, cand) {
                             "registered", "ballots"),
                        value = c("votes", "person_id"))
   w[, contest_key := paste(election, contest_id, sep = ":")]
+  w[inc, on = .(election, contest_id), inc := i.inc]
+  w[is.na(inc), inc := 0L]
   w[, obs := .I]
   w[]
 }

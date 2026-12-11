@@ -11,6 +11,7 @@ race_table <- function(cs, ce, cand, loco) {
     contest_key,
     election = substr(contest_key, 1, 10), contest,
     dem_candidate = nm(candD), rep_candidate = nm(candR),
+    incumbent = fcase(inc == 1L, "DEM", inc == -1L, "REP", default = ""),
     precincts, two_party_votes = votes,
     dem_share = round(dem_share, 4),
     race_skew = round(skew_contest, 3), race_skew_se = round(skew_contest_se, 3),
@@ -39,16 +40,20 @@ candidate_table <- function(ce, cand) {
   out[]
 }
 
-# model_summary.csv: convergence, AIC, intercepts, and variance components of
-# every fit.
+# model_summary.csv: convergence, AIC, intercepts, the incumbency term with its
+# standard error (when fitted), and variance components of every fit.
 model_summary <- function(fits) {
   rbindlist(lapply(names(fits), function(m) {
     f <- fits[[m]]
     vc <- variance_components(f)
+    fe <- fixef(f)$cond
+    se <- sqrt(diag(vcov(f)$cond))
+    fe_term <- ifelse(names(fe) == "inc", "incumbency", paste0("intercept ", names(fe)))
     rbind(data.table(model = m, term = c("converged", "AIC"),
                      value = c(f$sdr$pdHess, AIC(f))),
-          data.table(model = m, term = paste0("intercept ", names(fixef(f)$cond)),
-                     value = unname(fixef(f)$cond)),
+          data.table(model = m, term = fe_term, value = unname(fe)),
+          if ("inc" %in% names(fe))
+            data.table(model = m, term = "incumbency se", value = unname(se["inc"])),
           data.table(model = m, term = paste0("sd ", vc$term), value = vc$sd))
   }))[, value := ifelse(term == "AIC", round(value, 1), signif(value, 4))]
 }
@@ -71,7 +76,9 @@ print_summary <- function(w, fits, loco, cs, ce, np) {
   print_section("Fit summary", data.table(
     model = names(fits),
     converged = vapply(fits, function(f) f$sdr$pdHess, logical(1)),
-    AIC = vapply(fits, AIC, numeric(1))))
+    AIC = vapply(fits, AIC, numeric(1)),
+    incumbency = vapply(fits, function(f) {
+      fe <- fixef(f)$cond; if ("inc" %in% names(fe)) fe[["inc"]] else NA_real_ }, numeric(1))))
   cat("\n== Variance components (SD, logit scale) ==\n")
   for (m in names(fits)) {
     cat(m, ":\n"); print(variance_components(fits[[m]]))
