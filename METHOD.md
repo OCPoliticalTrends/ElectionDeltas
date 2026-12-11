@@ -89,3 +89,79 @@ The two versions can be compared. On 2016–2024 (run of November 9, 2026), the 
 ## Nonpartisan races and ballot measures
 
 The same method can be applied to races without party labels, such as county supervisor, once one candidate is designated the Democratic-aligned side and one the Republican-aligned side, and to statewide propositions, where the Democratic-aligned side is the choice that does better in Democratic precincts. These races follow partisanship less closely than partisan races, so their fit flags fire often, and races with more than two serious candidates are marked separately because the extra candidates take votes from one side. `PLAN.md` describes both.
+
+## Reading the output
+
+Each run writes its results to a folder under `output/` named for the general elections it pooled: `output/2026/` holds the 2026 general fitted alone, and `output/2016_2018_2020_2022_2024_2026/` holds all six fitted together. A folder ending in `_incumbency` holds the version with the incumbency term (see "What the numbers do not say"). Each run replaces the files in its folder. All files are comma-separated tables that open in a spreadsheet.
+
+### Where to look
+
+| Question | File | Find the row by |
+|---|---|---|
+| Did a candidate run ahead of partisanship in a partisan November race? | `results.csv` | `election` and `contest`, or a candidate's name |
+| How strong is a candidate across all the races they ran in? | `candidate_effects.csv` | `name` |
+| How did a partisan primary or special election go? | `secondary_skews.csv` | `election` and `contest` |
+| How did a county supervisor race go? | `nonpartisan_skews.csv` | `election` and `contest` |
+| How did a statewide proposition break, beyond partisanship? | `measure_skews.csv` | `election` and `contest` |
+| How well does partisanship explain a race at all? | `leave_one_contest_out.csv`, or the fit columns of the files above | `contest` |
+| Did the model run cleanly, and how large is the incumbency edge? | `model_summary.csv` | `model` and `term` |
+
+`secondary_skews.csv` and `secondary_summary.csv` are written only by runs that include the primaries and special elections. Supervisor races and propositions on a primary or special election ballot appear in `nonpartisan_skews.csv` and `measure_skews.csv` only in those runs.
+
+### Columns shared by several files
+
+- **`election`**, **`contest`**: the election date and the office as printed on the ballot. **`contest_id`** (and `contest_key` in `leave_one_contest_out.csv`) is the county's number for the contest.
+- A column ending in **`_se`** (`slope_se`, `dem_effect_se`, `rep_effect_se`, `shift_se`) is the standard error of the column it extends.
+- **`race_skew`**: the race skew on the log-odds scale. Positive means the Democratic (or Democratic-aligned) side ran ahead of the precincts' partisan lean; negative means the Republican side did.
+- **`race_skew_se`**: the standard error of the skew. A skew smaller than about twice its standard error is not clearly different from zero.
+- **`race_skew_pts`**: the skew in percentage points of the two-way vote, at the race's actual vote share. This is the column to quote.
+- **`dem_share`**: the Democratic side's share of the two-way vote (the two named candidates only).
+- **`precincts`** and **`two_party_votes`**: how many precincts and votes the race covers.
+- **`slope`** and **`R2_shift`**: how closely the race follows partisanship. A slope near 1 means Democratic precincts and Republican precincts swung alike; a slope well below 1 means the race was less partisan than the precincts' lean. `R2_shift` is the share of the precinct-to-precinct variation that the partisan lean plus the race's skew explains (1 is perfect). `R2_slope` is the same with the slope free.
+- **`fit_flag`**: `poor partisan fit` when `R2_shift` is below 0.75 or the slope is outside 0.75–1.33. The skew of a flagged race is an average over a pattern that the party lens does not describe well.
+- **`lean_source`**: which precinct leans the race was measured against. `main fit` is the general election itself; `second stage` is a primary or special election, with the leans adjusted for that electorate; `anchor lean` is a primary or special election with no partisan race to adjust from, measured against the general's leans unadjusted, so its skew also includes the difference in who turned out.
+- **`incumbent`**: `DEM` or `REP` when that side's candidate held the office, blank otherwise.
+
+### `results.csv`: one row per partisan race in the general elections
+
+- **`dem_candidate`**, **`rep_candidate`**: the two candidates.
+- **`dem_effect`**, **`rep_effect`** (with `_se`): each candidate's own strength from the candidate model, on the log-odds scale, positive when the candidate ran ahead of their party's baseline. Read these with `candidate_effects.csv`.
+- **`dem_contests`**, **`rep_contests`**: how many races each candidate's effect rests on. An effect resting on one race is that race's skew split between the two candidates, not a measure of the person.
+- **`component`**: the group of candidates linked by having run against one another (see `candidate_effects.csv`).
+- **`loco_slope`**, **`loco_R2`**: the slope and `R2_shift` of the leave-one-out check for this race, which drive `fit_flag`.
+
+### `candidate_effects.csv`: one row per candidate
+
+- **`effect`** and **`effect_se`**: the candidate's strength, on the log-odds scale. It compares the candidate only with others of the same party in the same component; it is not comparable across parties or components.
+- **`n_contests`**, **`n_opponents`**: how many races and distinct opponents the effect rests on.
+- **`component`**, **`component_size`**: the group of candidates linked by having run against one another, and its size.
+- **`party`**: `DEM` or `REP`.
+- **`person_id`**: the identifier that joins one person's races across elections and name spellings.
+
+### `secondary_skews.csv` and `secondary_summary.csv`: primaries and special elections
+
+`secondary_skews.csv` has one row per partisan race in a primary or special election, with the shared columns above. `type` is the kind of election, `anchor` the general election whose precinct leans it is measured against, and `general_race_skew` the skew of the same two candidates in that November, where they met again.
+
+`secondary_summary.csv` has one row per primary or special election: `shift` and `slope` describe how that electorate differed from the general election's, `precincts_with_lean` and `vote_share_with_lean` the number of its precincts, and the share of its votes, that the general election also had, and `skew_sd` the typical size of a race skew in that election.
+
+### `nonpartisan_skews.csv`: county supervisor races
+
+The shared columns, plus the two designated candidates (`dem_candidate`, `rep_candidate`) and three columns about the field: `candidates` is the number of candidates on the ballot, `designated_vote_share` the share of all votes the two designated candidates won, and `vote_split` is `vote-split` when that share is below 90%. Skews of vote-split races include the effect of the other candidates and should not be compared with head-to-head races. `precincts_without_lean` counts precincts with no partisan lean (absent from the general election's partisan races); they are left out.
+
+### `measure_skews.csv`: statewide propositions
+
+The shared columns, plus `d_side`, the choice (Yes or No) that does better in Democratic precincts, and `yes_share`, the Yes share of the vote. A positive skew means `d_side` ran ahead of the precincts' partisan lean.
+
+### `leave_one_contest_out.csv`: the self-check, in detail
+
+One row per partisan race of the general elections: `shift` and `slope` from predicting the race with precinct leans estimated without it, `R2_shift` and `R2_slope` as above, `sd_between` the spread of the race across precincts, and `sd_resid_shift` and `sd_resid_slope` the spread left unexplained.
+
+### `model_summary.csv`: diagnostics
+
+One row per model and term, in three columns: `model`, `term`, and `value`. The model whose skews the other files report is `contest_olre_by_election`; the others (`contest_olre`, `contest_bb`, `cand_olre`, `cand_bb`) are variants kept as checks, and `cand_olre` supplies the candidate effects. Useful terms:
+
+- **`converged`**: 1 when the fit finished properly. A 0 means the numbers from that model should not be used.
+- **`AIC`**: a measure of fit for comparing models fitted to the same data; lower is better.
+- **`intercept election <date>`**: the average race of that year, on the log-odds scale.
+- **`sd contest_key ...`**: the typical size of a race skew; **`sd prec_key`**: the typical spread of precinct leans.
+- **`incumbency`** and **`incumbency se`**: the average incumbent edge on the log-odds scale, in runs with the incumbency term.

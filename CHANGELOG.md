@@ -4,6 +4,12 @@ Each entry says whether a change can move a number in an existing result.
 
 ## 2026-12-11
 
+**No numbers move** (documentation only).
+
+- METHOD.md gains "Reading the output": which file answers which question, and every column of every output file in plain language.
+- PLAN.md's description of `run.R` lists all eight output files.
+
+
 **No numbers move** in a run without the new option: rerunning 2016–2026 with `--secondary` reproduces every value in `output/2016_2018_2020_2022_2024_2026/`, whose `results.csv` gains only an `incumbent` column. The new option `--incumbency` gives new numbers, written to their own folder.
 
 - `run.R --incumbency` adds an average incumbency term to every fit (+1 Democratic incumbent, −1 Republican, 0 otherwise) and writes to `output/<years>_incumbency/`; `model_summary.csv` reports the term and its standard error.
