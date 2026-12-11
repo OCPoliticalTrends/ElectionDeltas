@@ -4,6 +4,9 @@
 #   Rscript run.R 2024-11-05              one election
 #   Rscript run.R 2022-11-08 2024-11-05   several
 #   Rscript run.R --cores 4 ...           worker processes for the leave-one-out refits
+#   Rscript run.R --incumbency ...        add the incumbency term to every fit (incumbent
+#                                         column of candidates.csv; see PLAN.md); writes to
+#                                         output/<years>_incumbency/
 #   Rscript run.R --secondary ...         also the second stage: primaries, odd-year,
 #                                         and special elections whose anchor general
 #                                         is in the run (see R/secondary.R)
@@ -11,7 +14,7 @@
 # Updates candidates.csv (the hand-edited candidate lookup) and writes, to
 # output/<years>/ (for example output/2022_2024/), replacing the last run's
 # files:
-#   results.csv                one row per race: skew, both candidates' effects,
+#   results.csv                one row per race: incumbent side, skew, both candidates' effects,
 #                              leave-one-contest-out slope and R^2, fit flag
 #   candidate_effects.csv      one row per candidate
 #   model_summary.csv          convergence, AIC, intercepts, variance components
@@ -30,21 +33,23 @@ source("R/setup.R")
 
 args <- commandArgs(trailingOnly = TRUE)
 secondary <- "--secondary" %in% args
-args <- setdiff(args, "--secondary")
+incumbency <- "--incumbency" %in% args
+args <- setdiff(args, c("--secondary", "--incumbency"))
 cores <- N_CORES
 if (length(i <- which(args == "--cores"))) {
   cores <- as.integer(args[i + 1])
   args <- args[-c(i, i + 1)]
 }
 elections <- sort(if (length(args)) args else ready_elections())
-out_dir <- file.path(OUTPUT_DIR, paste(substr(elections, 1, 4), collapse = "_"))
+out_dir <- file.path(OUTPUT_DIR, paste0(paste(substr(elections, 1, 4), collapse = "_"),
+                                      if (incumbency) "_incumbency"))
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 long <- read_elections(elections)
 cand <- update_candidates(long)
 w <- build_dvr(long, cand)
 
-fits <- fit_all(w)
+fits <- fit_all(w, incumbency)
 main <- fits[[MAIN_FIT]]
 loco <- leave_one_contest_out(w, cores)
 cs <- contest_skews(fits$cand_olre, main, w)

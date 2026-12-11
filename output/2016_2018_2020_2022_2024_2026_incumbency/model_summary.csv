@@ -1,0 +1,73 @@
+model,term,value
+cand_olre,converged,1
+cand_olre,AIC,483546.6
+cand_olre,intercept election2016-11-08,-0.03225
+cand_olre,intercept election2018-11-06,0.09577
+cand_olre,intercept election2020-11-03,0.005315
+cand_olre,intercept election2022-11-08,0.0164
+cand_olre,intercept election2024-11-05,0.04994
+cand_olre,intercept election2026-11-03,0.2613
+cand_olre,incumbency,0.0009095
+cand_olre,incumbency se,0.006529
+cand_olre,sd prec_key,0.5523
+cand_olre,sd candD,0.1113
+cand_olre,sd candR,0.09398
+cand_olre,sd obs,5.52e-06
+cand_bb,converged,0
+cand_bb,AIC,
+cand_bb,intercept election2016-11-08,-0.03218
+cand_bb,intercept election2018-11-06,0.09575
+cand_bb,intercept election2020-11-03,0.005303
+cand_bb,intercept election2022-11-08,0.01637
+cand_bb,intercept election2024-11-05,0.04985
+cand_bb,intercept election2026-11-03,0.2612
+cand_bb,incumbency,0.000901
+cand_bb,incumbency se,0.006529
+cand_bb,sd prec_key,0.5523
+cand_bb,sd candD,0.1114
+cand_bb,sd candR,0.09394
+cand_bb,sd betabinomial phi,242900000
+contest_olre,converged,1
+contest_olre,AIC,483316.4
+contest_olre,intercept election2016-11-08,-0.09022
+contest_olre,intercept election2018-11-06,0.1077
+contest_olre,intercept election2020-11-03,0.04738
+contest_olre,intercept election2022-11-08,-0.02861
+contest_olre,intercept election2024-11-05,-0.003797
+contest_olre,intercept election2026-11-03,0.3078
+contest_olre,incumbency,0.07582
+contest_olre,incumbency se,0.0107
+contest_olre,sd prec_key,0.5524
+contest_olre,sd contest_key,0.09589
+contest_olre,sd obs,5.11e-06
+contest_bb,converged,1
+contest_bb,AIC,483316.4
+contest_bb,intercept election2016-11-08,-0.09024
+contest_bb,intercept election2018-11-06,0.1077
+contest_bb,intercept election2020-11-03,0.04735
+contest_bb,intercept election2022-11-08,-0.02863
+contest_bb,intercept election2024-11-05,-0.003771
+contest_bb,intercept election2026-11-03,0.3077
+contest_bb,incumbency,0.07582
+contest_bb,incumbency se,0.0107
+contest_bb,sd prec_key,0.5523
+contest_bb,sd contest_key,0.0959
+contest_bb,sd betabinomial phi,407500000
+contest_olre_by_election,converged,1
+contest_olre_by_election,AIC,483278.8
+contest_olre_by_election,intercept election2016-11-08,-0.09469
+contest_olre_by_election,intercept election2018-11-06,0.107
+contest_olre_by_election,intercept election2020-11-03,0.05095
+contest_olre_by_election,intercept election2022-11-08,-0.02192
+contest_olre_by_election,intercept election2024-11-05,-0.003087
+contest_olre_by_election,intercept election2026-11-03,0.312
+contest_olre_by_election,incumbency,0.06156
+contest_olre_by_election,incumbency se,0.007962
+contest_olre_by_election,sd prec_key,0.5523
+contest_olre_by_election,sd contest_key election2016-11-08,0.1656
+contest_olre_by_election,sd contest_key election2018-11-06,0.09899
+contest_olre_by_election,sd contest_key election2020-11-03,0.1203
+contest_olre_by_election,sd contest_key election2022-11-08,0.04841
+contest_olre_by_election,sd contest_key election2024-11-05,0.09555
+contest_olre_by_election,sd contest_key election2026-11-03,0.04656
+contest_olre_by_election,sd obs,4.743e-06

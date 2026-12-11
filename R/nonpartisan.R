@@ -2,7 +2,8 @@
 #
 # The designations live in nonpartisan.csv, one row per candidate of each
 # designated race (columns election, contest_id, contest, choice_id, choice,
-# party). Exactly one candidate per race is DEM and one is REP; other
+# party, incumbent, incumbent_source; incumbent is Y for a sitting member of
+# the same body, any district, as in candidates.csv). Exactly one candidate per race is DEM and one is REP; other
 # candidates are left blank and drop out of n = D + R, as do write-ins. For a
 # race with several seats, the share is still the designated D candidate's
 # share of the two designated candidates' votes. In a race with more than two
@@ -29,6 +30,11 @@
 #   anchor lean     a secondary election the second stage could not fit (no
 #                   D-vs-R contests): offset = lean_i of the anchor general,
 #                   so the skew also absorbs that electorate's shift
+# When the main fit has the incumbency term (run.R --incumbency), the offset
+# also includes gamma * inc, with gamma from the main fit and inc = +1 when the
+# designated D candidate is the incumbent, -1 when the designated R candidate
+# is, and 0 otherwise, so the skew is net of the average incumbency advantage,
+# as for the partisan races (column incumbent: DEM, REP, or blank).
 # A second fit with a free slope, logit(pi_i) = a + slope * offset_i,
 # measures how closely the race follows partisanship: a slope near 1 and a
 # high R^2 mean the D/R reading is apt; a slope near 0 means precinct
@@ -42,7 +48,8 @@ add_nonpartisan <- function(long, election, contest_id, path = NONPARTISAN_FILE)
   new <- unique(long[election == e & contest_id == k & writein == FALSE,
                      .(election, contest_id, contest, choice_id, choice, party = "")])
   if (!nrow(new)) stop("No contest ", k, " in ", e)
-  merge_lookup(new, path, keep = "party")
+  new[, `:=`(incumbent = "", incumbent_source = "")]
+  merge_lookup(new, path, keep = c("party", "incumbent", "incumbent_source"))
 }
 
 # Number of candidates (write-ins excepted) in each designated race, and the
@@ -57,6 +64,16 @@ designated_vote_share <- function(long, des) {
     by = .(election, contest_id)]
 }
 
+# Incumbency of each designated race: +1 when the designated D candidate is the
+# incumbent, -1 when the designated R candidate is, 0 when neither or both.
+# Candidates without a designation do not count.
+designated_incumbency <- function(des) {
+  des <- copy(des)[party %in% c("DEM", "REP")]
+  if (!"incumbent" %in% names(des)) des[, incumbent := ""]
+  des[, .(inc = sum((incumbent == "Y") * ifelse(party == "DEM", 1L, -1L))),
+      by = .(election, contest_id)]
+}
+
 vote_split_flag <- function(share) ifelse(share < VOTE_SPLIT_MIN, "vote-split", "")
 
 # Skews of the designated races, or NULL if none. Covers the main elections
@@ -64,7 +81,10 @@ vote_split_flag <- function(share) ifelse(share < VOTE_SPLIT_MIN, "vote-split", 
 # `coefs` holds the second stage's shift and slope per secondary election
 # (secondary_coefs()), or NULL.
 nonpartisan_skews <- function(long, des, fit, w, coefs = NULL) {
-  des <- des[party %in% c("DEM", "REP")]
+  des <- copy(des)[party %in% c("DEM", "REP")]
+  if (!"incumbent" %in% names(des)) des[, incumbent := ""]
+  fe <- fixef(fit)$cond
+  gamma <- if ("inc" %in% names(fe)) fe[["inc"]] else 0
   bad <- des[, .(nD = sum(party == "DEM"), nR = sum(party == "REP")),
              by = .(election, contest_id)][nD != 1 | nR != 1]
   if (nrow(bad)) stop("Each designated race needs one DEM and one REP: ",
@@ -93,11 +113,13 @@ nonpartisan_skews <- function(long, des, fit, w, coefs = NULL) {
   r[precinct_lean(fit, w), on = .(anchor_key = prec_key), lean := i.lean]
   names_of <- des[, .(dem_candidate = choice[party == "DEM"],
                       rep_candidate = choice[party == "REP"]), by = .(election, contest_id)]
+  names_of <- merge(names_of, designated_incumbency(des), by = c("election", "contest_id"))
+  r <- merge(r, names_of[, .(election, contest_id, inc)], by = c("election", "contest_id"))
   names_of <- merge(names_of, designated_vote_share(long, des), by = c("election", "contest_id"))
 
   rbindlist(lapply(split(r, by = c("election", "contest_id")), function(t) {
     n_all <- nrow(t)
-    t <- t[!is.na(lean)][, offset := a + b * lean]
+    t <- t[!is.na(lean)][, offset := a + b * lean + gamma * inc]
     st <- race_fit_stats(t)
     share <- sum(t$D) / sum(t$n)
     data.table(
@@ -113,8 +135,9 @@ nonpartisan_skews <- function(long, des, fit, w, coefs = NULL) {
       R2_slope = round(st$R2_slope, 3),
       lean_source = t$lean_source[1])
   }))[names_of, on = .(election, contest_id), nomatch = NULL][
+    , incumbent := fcase(inc == 1L, "DEM", inc == -1L, "REP", default = "")][
     , c("election", "contest_id", "contest", "dem_candidate", "rep_candidate",
-        "candidates", "designated_vote_share",
+        "incumbent", "candidates", "designated_vote_share",
         "precincts", "precincts_without_lean", "two_party_votes", "dem_share",
         "race_skew", "race_skew_se", "race_skew_pts", "slope", "slope_se",
         "R2_shift", "R2_slope", "lean_source"), with = FALSE][

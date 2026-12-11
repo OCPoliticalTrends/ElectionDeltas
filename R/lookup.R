@@ -19,10 +19,12 @@ write_lookup <- function(dt, path) {
 # Merge freshly derived rows `new` into the lookup at `path`. For rows already
 # in the file, the columns in `keep` keep their hand-edited values; all other
 # columns are refreshed from `new`. Rows in the file that are not in `new`
-# (for example, elections not loaded in this run) are kept unchanged.
+# (for example, elections not loaded in this run) are kept unchanged. A `keep`
+# column that the file does not have yet starts blank.
 merge_lookup <- function(new, path, keep) {
   if (file.exists(path)) {
     old <- read_lookup(path)
+    for (k in setdiff(keep, names(old))) old[, (k) := ""]
     if (length(keep)) new[old, on = KEY, (keep) := mget(paste0("i.", keep))]
     new <- rbind(old[!new, on = KEY], new)
   }
